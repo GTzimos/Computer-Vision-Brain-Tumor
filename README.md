@@ -69,3 +69,51 @@ python -V
 ```bash
 poetry --version
 ```
+
+## Git Branching Strategy (GitFlow-style)
+
+Εχουμε στησει το repository με τους εξης ρολους:
+
+1. `master`: παντα deployable/stable branch (production-ready).
+2. `main`: branch για καθημερινη αναπτυξη και integration.
+3. `feature/*`: μικρα branches για καθε task/feature/fix.
+
+### Daily workflow
+
+1. Ξεκινας παντα απο ενημερωμενο `main`.
+2. Φτιαχνεις νεο branch απο `main`.
+3. Κανεις αλλαγες και commits στο feature branch.
+4. Ανοιγεις PR προς `main`.
+5. Μετα το merge στο `main`, οταν θελουμε release, κανουμε merge `main -> master`.
+
+Παραδειγμα:
+
+```bash
+git switch main
+git pull origin main
+git switch -c feature/add-login-endpoint
+
+# ... δουλεια και commits ...
+
+git push -u origin feature/add-login-endpoint
+# ανοιγεις PR: feature/add-login-endpoint -> main
+```
+
+### Release workflow (main -> master)
+
+Οταν το `main` ειναι ελεγμενο και θελουμε deploy:
+
+```bash
+git switch master
+git pull origin master
+git merge --ff-only origin/main
+git push origin master
+```
+
+Το `--ff-only` εξασφαλιζει καθαρο ιστορικο και οτι το `master` παιρνει μονο ηδη εγκεκριμενες αλλαγες απο το `main`.
+
+### Προτεινομενοι κανονες στο GitHub
+
+1. Branch protection στο `master`: require PR + required checks, απαγορευση direct push.
+2. Branch protection στο `main`: require PR + required checks.
+3. Merge προς `master` μονο απο `main`.
