@@ -1,0 +1,2 @@
+model_name,model_path,validation_mAP50,validation_mAP50-95,test_precision,test_recall,test_mAP50,test_mAP50-95
+train-glioma-strict-4,runs\detect\train-glioma-strict-4\weights\best.pt,0.93062,0.69704,0.8820742606747914,0.873555056515159,0.9042959803498114,0.6703402990438198
