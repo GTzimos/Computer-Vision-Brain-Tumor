@@ -1,0 +1,2 @@
+timestamp,run,precision,recall,mAP50,mAP50-95
+2026-06-02 22:41:30,train-glioma-strict,0.9167,0.8909,0.9298,0.6951

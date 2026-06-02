@@ -1,8 +1,13 @@
 """Main training entry point for brain tumor detection."""
 
+import csv
 import logging
 import multiprocessing as mp
+from datetime import datetime
+from pathlib import Path
 
+import matplotlib.pyplot as plt
+import pandas as pd
 from ultralytics import YOLO
 
 from src.brain_tumor.config import TrainConfig
@@ -10,6 +15,108 @@ from src.brain_tumor.utils import find_best_model
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+RESULTS_DIR = Path("results")
+METRICS_CSV  = RESULTS_DIR / "test_metrics_history.csv"
+PLOTS_DIR    = RESULTS_DIR / "plots"
+
+METRIC_KEYS = [
+    "metrics/precision(B)",
+    "metrics/recall(B)",
+    "metrics/mAP50(B)",
+    "metrics/mAP50-95(B)",
+]
+
+
+def save_metrics_csv(run_name: str, m: dict) -> None:
+    """Append test metrics for this run to the history CSV."""
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    write_header = not METRICS_CSV.exists()
+
+    with open(METRICS_CSV, "a", newline="") as f:
+        writer = csv.writer(f)
+        if write_header:
+            writer.writerow(["timestamp", "run", "precision", "recall", "mAP50", "mAP50-95"])
+        writer.writerow([
+            datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            run_name,
+            f"{m['metrics/precision(B)']:.4f}",
+            f"{m['metrics/recall(B)']:.4f}",
+            f"{m['metrics/mAP50(B)']:.4f}",
+            f"{m['metrics/mAP50-95(B)']:.4f}",
+        ])
+
+    logger.info("Metrics saved → %s", METRICS_CSV)
+
+
+def plot_test_metrics(run_name: str, m: dict) -> None:
+    """Two plots: bar chart of this run's metrics + history line chart."""
+    PLOTS_DIR.mkdir(parents=True, exist_ok=True)
+
+    metric_labels  = ["Precision", "Recall", "mAP@50", "mAP@50-95"]
+    metric_values  = [
+        m["metrics/precision(B)"],
+        m["metrics/recall(B)"],
+        m["metrics/mAP50(B)"],
+        m["metrics/mAP50-95(B)"],
+    ]
+    bar_colors = ["#457b9d", "#f4a261", "#e63946", "#2a9d8f"]
+
+    # ── Plot 1: current run bar chart ──────────────────────────────────────
+    fig, ax = plt.subplots(figsize=(8, 5))
+    fig.suptitle(f"Test Set Metrics — {run_name}", fontsize=13, fontweight="bold")
+
+    bars = ax.bar(metric_labels, metric_values, color=bar_colors,
+                  width=0.5, edgecolor="white")
+    ax.set_ylim(0, 1.1)
+    ax.set_ylabel("Score")
+    ax.axhline(1.0, color="#aaaaaa", linestyle="--", alpha=0.4)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(axis="y", alpha=0.3, linestyle="--")
+
+    for bar, val in zip(bars, metric_values):
+        ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.02,
+                f"{val:.4f}", ha="center", va="bottom", fontsize=11, fontweight="bold")
+
+    out = PLOTS_DIR / f"test_metrics_{run_name}.png"
+    fig.tight_layout()
+    fig.savefig(out, bbox_inches="tight", dpi=150)
+    plt.close(fig)
+    logger.info("Bar chart saved → %s", out)
+
+    # ── Plot 2: history across all runs ────────────────────────────────────
+    if not METRICS_CSV.exists():
+        return
+
+    df = pd.read_csv(METRICS_CSV)
+    if len(df) < 2:
+        return  # need at least 2 runs for a line chart
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+    fig.suptitle("Test Metrics History (all runs)", fontsize=13, fontweight="bold")
+
+    cols   = ["precision", "recall", "mAP50", "mAP50-95"]
+    colors = ["#457b9d", "#f4a261", "#e63946", "#2a9d8f"]
+    x = range(len(df))
+
+    for col, color in zip(cols, colors):
+        ax.plot(x, df[col], marker="o", color=color, linewidth=2, label=col)
+
+    ax.set_xticks(list(x))
+    ax.set_xticklabels(df["run"], rotation=20, ha="right", fontsize=8)
+    ax.set_ylim(0, 1.05)
+    ax.set_ylabel("Score")
+    ax.legend(fontsize=9)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(alpha=0.3, linestyle="--")
+
+    out_hist = PLOTS_DIR / "test_metrics_history.png"
+    fig.tight_layout()
+    fig.savefig(out_hist, bbox_inches="tight", dpi=150)
+    plt.close(fig)
+    logger.info("History chart saved → %s", out_hist)
 
 
 def train(cfg: TrainConfig | None = None) -> None:
@@ -20,8 +127,8 @@ def train(cfg: TrainConfig | None = None) -> None:
 
     best = find_best_model()
     if best:
-        logger.info(f"Resuming from best previous run: {best['name']}")
-        logger.info(f"  mAP@50: {best['mAP50']:.4f} | mAP@50-95: {best['mAP50-95']:.4f}")
+        logger.info("Resuming from best previous run: %s", best["name"])
+        logger.info("  mAP@50: %.4f | mAP@50-95: %.4f", best["mAP50"], best["mAP50-95"])
         model_path = best["path"]
     else:
         logger.warning("No prior runs found, starting from baseline %s", cfg.baseline_model)
@@ -63,6 +170,9 @@ def train(cfg: TrainConfig | None = None) -> None:
     logger.info("Recall    : %.4f", m["metrics/recall(B)"])
     logger.info("mAP50     : %.4f", m["metrics/mAP50(B)"])
     logger.info("mAP50-95  : %.4f", m["metrics/mAP50-95(B)"])
+
+    save_metrics_csv(cfg.run_name, m)
+    plot_test_metrics(cfg.run_name, m)
 
 
 if __name__ == "__main__":
