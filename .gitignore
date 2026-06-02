@@ -1,7 +1,14 @@
+<<<<<<< HEAD
+# Exclude BrainTumor dataset folder
+/BrainTumor/
+
 # Python cache/compiled
 __pycache__/
 *.py[cod]
 *$py.class
+
+# Common Python artifacts
+*.pyc
 
 # Build / packaging
 build/
@@ -43,3 +50,9 @@ Thumbs.db
 .env
 .env.*
 *.pem
+
+# PyTorch weights
+*.pt
+
+# Runs and caches (keep if you want to version some runs)
+# PyTorch weights

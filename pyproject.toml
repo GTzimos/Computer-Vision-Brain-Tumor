@@ -8,9 +8,6 @@ authors = [
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "torch>=2.4,<3.0",
-    "matplotlib>=3.9,<4.0",
-    "ultralytics (>=8.4.41,<9.0.0)",
 ]
 
 [tool.poetry]

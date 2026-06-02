@@ -26,37 +26,6 @@ source ./dev_env.sh
 
 Σημαντικο: να το τρεχεις με `source` και οχι με `./dev_env.sh`.
 
-## Ιδιες εκδοσεις για ολη την ομαδα
-
-Για να εχετε ολοι το ιδιο περιβαλλον:
-
-1. Κραταμε στο repo τα `pyproject.toml` και `poetry.lock`.
-2. Κανουμε install παντα απο το lock file.
-3. Χρησιμοποιουμε project-local `.venv` (μεσα στο repo).
-
-### Windows (PowerShell)
-
-Απο το root του project:
-
-```powershell
-python -m pip install poetry
-python -m poetry config virtualenvs.in-project true --local
-python -m poetry install --sync
-```
-
-Μετα, για ενεργοποιηση του venv:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Ελεγχος:
-
-```powershell
-python -m poetry env info --path
-python -m poetry run python -c "import torch, matplotlib; print(torch.__version__, matplotlib.__version__)"
-```
-
 ### Αν θελω να φτιαξω venv χειροκινητα (χωρις script)
 
 Απο το root του project:
