@@ -1,182 +1,215 @@
-# Computer-Vision
+# Brain Tumor Detection — YOLOv11
 
-Αυτος ο οδηγος ειναι για ατομα που ξεκινανε τωρα με Git/GitHub.
+Σύστημα ανίχνευσης και εντοπισμού όγκων εγκεφάλου σε MRI εικόνες, βασισμένο στο **YOLOv11** της Ultralytics. Ανιχνεύει τρία είδη όγκων (glioma, meningioma, pituitary) με polygon segmentation masks.
 
-## Τι ειναι τι (πολυ απλα)
+**Καλύτερα αποτελέσματα:** mAP@50 = **0.9298** | mAP@50-95 = **0.6951**
 
-1. `master`: το branch που θελουμε να ειναι παντα ετοιμο για deploy (σταθερο).
-2. `main`: το branch οπου μαζευονται οι καθημερινες αλλαγες απο τα feature branches.
-3. `feature/...`: μικρο branch για καθε δουλεια (π.χ. νεο feature, bug fix, docs).
-4. Pull Request (PR): αιτημα στο GitHub για να μπουν αλλαγες απο ενα branch σε αλλο.
+---
 
-## Ρυθμιση περιβαλλοντος Python
+## Περιεχόμενα
 
-Υπαρχει script `dev_env.sh` που κανει αυτοματα:
+- [Δομή Project](#δομή-project)
+- [Εγκατάσταση](#εγκατάσταση)
+- [Dataset](#dataset)
+- [Γρήγορη Χρήση](#γρήγορη-χρήση)
+- [Αποτελέσματα Training](#αποτελέσματα-training)
+- [Tests](#tests)
+- [Documentation](#documentation)
+- [Git Workflow](#git-workflow)
 
-1. Δημιουργια `.venv` αν δεν υπαρχει.
-2. Activate του `.venv` στο τρεχον terminal.
-3. Install `poetry` αν λειπει.
-4. Install dependencies με `poetry install`.
+---
 
-Τρεξε:
+## Δομή Project
 
-```bash
-source ./dev_env.sh
+```
+Brain Test/
+├── src/brain_tumor/              # Βασικό Python package
+│   ├── config.py                 # TrainConfig — όλα τα hyperparameters εδώ
+│   └── utils.py                  # find_best_model() utility
+│
+├── tests/                        # Test suite — 24 tests
+│   ├── test_config.py            # Unit tests για TrainConfig
+│   ├── test_utils.py             # Unit tests για find_best_model
+│   └── test_data.py              # Dataset integrity checks
+│
+├── docs/                         # Τεκμηρίωση
+│   ├── architecture.md           # Αρχιτεκτονική & κώδικας
+│   ├── dataset.md                # Dataset, format, κλάσεις
+│   └── experiments.md           # Ιστορικό experiments & αποτελέσματα
+│
+├── BrainTumor/
+│   └── BrainTumorYolov11/        # Dataset (3,064 MRI εικόνες)
+│       ├── train/images|labels/  # 2,144 εικόνες
+│       ├── valid/images|labels/  # 612 εικόνες
+│       ├── test/images|labels/   # 308 εικόνες
+│       └── data.yaml             # Dataset config (3 κλάσεις)
+│
+├── runs/detect/                  # Output από κάθε training run
+│   └── <run-name>/
+│       ├── weights/best.pt       # Καλύτερα βάρη
+│       ├── weights/last.pt       # Τελευταία βάρη
+│       └── results.csv           # Metrics ανά epoch
+│
+├── train.py                      # ▶ Εκπαίδευση μοντέλου
+├── evaluate.py                   # ▶ Αξιολόγηση σε val/test set
+├── predict.py                    # ▶ Inference σε νέες εικόνες
+├── find_best_model.py            # ▶ CLI — εμφανίζει καλύτερο run
+│
+├── yolo11m.pt                    # Pretrained baseline (medium, 38.8 MB)
+├── yolo11n.pt                    # Pretrained baseline (nano, 5.4 MB)
+└── pyproject.toml                # Dependencies & pytest config
 ```
 
-Σημαντικο: να το τρεχεις με `source` και οχι με `./dev_env.sh`.
+---
 
-### Αν θελω να φτιαξω venv χειροκινητα (χωρις script)
+## Εγκατάσταση
 
-Απο το root του project:
+**Απαιτήσεις:** Python 3.12+, NVIDIA GPU (συνιστάται)
 
 ```bash
-python3 -m venv .venv
+# 1. Δημιουργία virtual environment
+python -m venv .venv
+
+# Windows
+.venv\Scripts\activate
+
+# Linux / Mac
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install poetry
-poetry install
+
+# 2. Εγκατάσταση dependencies
+pip install ultralytics torch pandas pyyaml
+
+# 3. Dev dependencies (για tests)
+pip install pytest pytest-cov
 ```
 
-Ελεγχος οτι ολα ειναι σωστα:
+> Εναλλακτικά με Poetry: `source ./dev_env.sh` (Linux/Mac) ή `poetry install` (Windows).
 
+---
+
+## Dataset
+
+| Split | Εικόνες | Ποσοστό |
+|-------|---------|---------|
+| Train | 2,144   | 70%     |
+| Valid | 612     | 20%     |
+| Test  | 308     | 10%     |
+| **Σύνολο** | **3,064** | — |
+
+**Κλάσεις:** `glioma` · `meningioma` · `pituitary`
+
+**Annotation format:** YOLO segmentation (polygon — `class_id x1 y1 x2 y2 ... xn yn`)
+
+Αναλυτικά: [docs/dataset.md](docs/dataset.md)
+
+---
+
+## Γρήγορη Χρήση
+
+### Εκπαίδευση
 ```bash
-which python
-python -V
-poetry --version
+# Φορτώνει αυτόματα το καλύτερο προηγούμενο run ως σημείο εκκίνησης
+python train.py
 ```
 
-Για απενεργοποιηση του venv:
+Για να αλλάξεις hyperparameters, επεξεργάσου το `src/brain_tumor/config.py`.
 
+### Αξιολόγηση
 ```bash
-deactivate
+# Test set με το καλύτερο model
+python evaluate.py
+
+# Συγκεκριμένο model / split
+python evaluate.py --model runs/detect/train-glioma-strict/weights/best.pt --split val
 ```
 
-## Πως ανοιγω και τρεχω Notebook (Jupyter)
-
-### 1) Ενεργοποιω το περιβαλλον
-
+### Inference σε νέες εικόνες
 ```bash
-source ./dev_env.sh
+python predict.py path/to/image.jpg
+python predict.py path/to/folder/
+python predict.py path/to/image.jpg --conf 0.4
 ```
 
-### 2) Εγκαθιστω Jupyter (μια φορα)
-
+### Εύρεση καλύτερου model
 ```bash
-poetry add --group dev notebook ipykernel
+python find_best_model.py
 ```
 
-### 3) Ανοιγω Notebook
+---
 
-Εχεις 2 επιλογες:
+## Αποτελέσματα Training
 
-1. Με VS Code: ανοιγεις ενα αρχειο `.ipynb` και το VS Code το ανοιγει σαν notebook editor.
-2. Με browser:
+| Run | Epochs | mAP@50 | mAP@50-95 |
+|-----|--------|--------|-----------|
+| **train-glioma-strict** ⭐ | 29 | **0.9298** | 0.6951 |
+| train-improved-4 | 75 | 0.9273 | 0.6962 |
+| train-8 | 100 | 0.9221 | 0.6974 |
+| train-7 | 30 | 0.9168 | 0.6962 |
+| train-glioma-focus | 16 | 0.9139 | 0.6764 |
+
+Αναλυτική ανάλυση όλων των experiments: [docs/experiments.md](docs/experiments.md)
+
+---
+
+## Tests
 
 ```bash
-poetry run jupyter notebook
+# Όλα τα tests
+pytest
+
+# Με coverage report
+pytest --cov=src/brain_tumor --cov-report=term-missing
+
+# Συγκεκριμένο αρχείο
+pytest tests/test_data.py -v
 ```
 
-### 4) Επιλεγω σωστο kernel
+| Test file | Τι ελέγχει |
+|-----------|-----------|
+| `test_config.py` | TrainConfig defaults, validation errors |
+| `test_utils.py` | find_best_model — edge cases, επιλογή best run |
+| `test_data.py` | Dataset ακεραιότητα — εικόνες, labels, format |
 
-Στο notebook, επελεξε kernel που δειχνει το Python απο το `.venv` του project.
+---
 
-Αν δεν το βλεπεις, τρεξε:
+## Documentation
 
-```bash
-poetry run python -m ipykernel install --user --name computer-vision --display-name "Python (.venv) - Computer-Vision"
+| Αρχείο | Περιεχόμενο |
+|--------|------------|
+| [docs/architecture.md](docs/architecture.md) | Κώδικας, modules, data flow, αρχιτεκτονική |
+| [docs/dataset.md](docs/dataset.md) | Dataset, annotation format, splits, κλάσεις |
+| [docs/experiments.md](docs/experiments.md) | Ιστορικό runs, hyperparameters, αποτελέσματα |
+
+---
+
+## Git Workflow
+
+```
+master   ← Production-ready κώδικας (μόνο μέσω PR από main)
+main     ← Integration branch (daily merges από feature branches)
+feature/ ← Ένα branch ανά task
 ```
 
-Και μετα ξαναδιαλεξε kernel στο notebook.
-
-### 5) Πως το τρεχω
-
-1. Ανοιγεις το notebook.
-2. Πατας `Run All` για ολα τα κελια ή `Shift+Enter` για το τρεχον κελι.
-3. Αν βγει σφαλμα για library, εγκαθιστας το package και ξανατρεχεις:
+### Καθημερινή διαδικασία
 
 ```bash
-poetry add <package-name>
-```
-
-## Η καθημερινη διαδικασια (βημα-βημα)
-
-### 1) Πηγαινω στο main και το ενημερωνω
-
-```bash
+# 1. Ξεκινάς από main
 git switch main
 git pull origin main
-```
 
-### 2) Φτιαχνω νεο branch για τη δουλεια μου
+# 2. Φτιάχνεις feature branch
+git switch -c feature/my-task
 
-Παραδειγμα:
-
-```bash
-git switch -c feature/add-login-page
-```
-
-### 3) Κανω αλλαγες και commit
-
-```bash
+# 3. Κάνεις αλλαγές και commit
 git add .
-git commit -m "feat: add login page"
+git commit -m "feat: my change"
+
+# 4. Ανεβάζεις και ανοίγεις PR
+git push -u origin feature/my-task
+# → Άνοιξε PR στο GitHub: feature/my-task → main
 ```
 
-### 4) Ανεβαζω το branch στο GitHub
-
-```bash
-git push -u origin feature/add-login-page
-```
-
-### 5) Ανοιγω Pull Request προς main
-
-Στο GitHub:
-
-1. Βρισκω το branch που ανεβασα.
-2. Παταω "Compare & pull request".
-3. Επιβεβαιωνω οτι ειναι `feature/add-login-page -> main`.
-4. Προσθετω τιτλο/περιγραφη και δημιουργω το PR.
-
-### 6) Μετα το merge
-
-```bash
-git switch main
-git pull origin main
-git branch -d feature/add-login-page
-```
-
-## Διαγραμμα GitHub Flow
-
-Το παρακατω διαγραμμα δειχνει τη βασικη ροη που ακολουθουμε:
-
-```mermaid
-flowchart TD
-	A[Start: Ενημερωμενο main] --> B[Create feature branch]
-	B --> C[Code αλλαγες στο feature branch]
-	C --> D[Commit]
-	D --> E[Push στο GitHub]
-	E --> F[Open Pull Request προς main]
-	F --> G[Code Review και Checks]
-	G --> H{Εγκριθηκε;}
-	H -- Ναι --> I[Merge στο main]
-	H -- Οχι --> C
-	I --> J[Delete feature branch]
-	J --> K[Επομενο task]
-	K --> B
-```
-
-Συντομα:
-
-1. Ξεκινας απο `main`.
-2. Δουλευεις σε δικο σου `feature/*` branch.
-3. Κανεις PR προς `main`.
-4. Μετα το review γινεται merge.
-5. Σβηνεις το feature branch και συνεχιζεις στο επομενο task.
-
-## Release: πως παει το main στο master
-
-Οταν το `main` ειναι δοκιμασμενο και θελουμε deploy, περναμε το `main` στο `master`.
+### Release (main → master)
 
 ```bash
 git switch master
@@ -185,27 +218,18 @@ git merge --ff-only origin/main
 git push origin master
 ```
 
-Το `--ff-only` προστατευει απο "περιεργα" merges και κραταει καθαρο ιστορικο.
+### Flowchart
 
-## Γρηγορο cheat sheet
-
-```bash
-# setup python env
-source ./dev_env.sh
-
-# start new work
-git switch main
-git pull origin main
-git switch -c feature/my-task
-
-# commit and push
-git add .
-git commit -m "feat: my change"
-git push -u origin feature/my-task
+```mermaid
+flowchart TD
+    A[Ενημερωμένο main] --> B[Create feature branch]
+    B --> C[Αλλαγές & commits]
+    C --> D[Push στο GitHub]
+    D --> E[Open Pull Request → main]
+    E --> F[Code Review]
+    F --> G{Εγκρίθηκε;}
+    G -- Ναι --> H[Merge στο main]
+    G -- Όχι --> C
+    H --> I[Delete feature branch]
+    I --> B
 ```
-
-## Κανόνες που προτεινονται στο GitHub
-
-1. `master`: οχι direct push, μονο PR, και required checks.
-2. `main`: οχι direct push, μονο PR, και required checks.
-3. Merges στο `master` μονο απο `main`.
