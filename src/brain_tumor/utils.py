@@ -1,0 +1,49 @@
+from pathlib import Path
+
+import pandas as pd
+
+
+REQUIRED_METRICS = {
+    "metrics/precision(B)",
+    "metrics/recall(B)",
+    "metrics/mAP50(B)",
+    "metrics/mAP50-95(B)",
+}
+
+
+def find_best_model(runs_dir: Path = Path("runs/detect")) -> dict | None:
+    """Return info dict for the training run with the highest mAP50, or None."""
+    best: dict | None = None
+
+    if not runs_dir.exists():
+        return None
+
+    for results_csv in sorted(runs_dir.glob("train*/results.csv")):
+        try:
+            df = pd.read_csv(results_csv)
+            df.columns = df.columns.str.strip()
+        except Exception:
+            continue
+
+        if not REQUIRED_METRICS.issubset(df.columns):
+            continue
+
+        best_row = df.loc[df["metrics/mAP50(B)"].idxmax()]
+        map50 = float(best_row["metrics/mAP50(B)"])
+
+        if best is None or map50 > best["mAP50"]:
+            train_folder = results_csv.parent
+            weights = train_folder / "weights" / "best.pt"
+            if not weights.exists():
+                continue
+            best = {
+                "name": train_folder.name,
+                "path": weights,
+                "epoch": int(best_row["epoch"]),
+                "precision": float(best_row["metrics/precision(B)"]),
+                "recall": float(best_row["metrics/recall(B)"]),
+                "mAP50": map50,
+                "mAP50-95": float(best_row["metrics/mAP50-95(B)"]),
+            }
+
+    return best
