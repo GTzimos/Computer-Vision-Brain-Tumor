@@ -3,6 +3,7 @@
 import csv
 import logging
 import multiprocessing as mp
+import shutil
 from datetime import datetime
 from pathlib import Path
 
@@ -179,6 +180,8 @@ def train(cfg: TrainConfig | None = None) -> None:
         batch=cfg.batch,
         device=cfg.device,
         workers=cfg.workers,
+        plots=True,
+        save=True,
         name=f"{cfg.run_name}_test",
     )
 
@@ -191,6 +194,19 @@ def train(cfg: TrainConfig | None = None) -> None:
 
     save_metrics_csv(cfg.run_name, m)
     plot_test_metrics(cfg.run_name, m)
+
+    # Copy confusion matrices to results/plots/ for central access
+    PLOTS_DIR.mkdir(parents=True, exist_ok=True)
+    eval_dir = Path("runs/detect") / f"{cfg.run_name}_test"
+    for cm_file, suffix in [
+        ("confusion_matrix.png", ""),
+        ("confusion_matrix_normalized.png", "_normalized"),
+    ]:
+        src = eval_dir / cm_file
+        if src.exists():
+            dst = PLOTS_DIR / f"confusion_matrix_{cfg.run_name}_test{suffix}.png"
+            shutil.copy2(src, dst)
+            logger.info("Confusion matrix saved → %s", dst)
 
 
 if __name__ == "__main__":

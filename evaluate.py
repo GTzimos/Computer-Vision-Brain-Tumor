@@ -2,6 +2,8 @@
 
 import argparse
 import logging
+import shutil
+from pathlib import Path
 
 from ultralytics import YOLO
 
@@ -11,16 +13,24 @@ from src.brain_tumor.utils import find_best_model
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+PLOTS_DIR = Path("results/plots")
+
 
 def evaluate(model_path: str | None = None, split: str = "test") -> None:
     cfg = TrainConfig()
+    run_name: str
 
     if model_path is None:
         best = find_best_model()
         if best is None:
             raise RuntimeError("No trained models found. Run train.py first.")
         model_path = str(best["path"])
-        logger.info("Using best model: %s (mAP50=%.4f)", best["name"], best["mAP50"])
+        run_name = best["name"]
+        logger.info("Using best model: %s (mAP50=%.4f)", run_name, best["mAP50"])
+    else:
+        run_name = Path(model_path).parent.parent.name
+
+    eval_run_name = f"eval-{run_name}-{split}"
 
     model = YOLO(model_path)
     results = model.val(
@@ -30,6 +40,9 @@ def evaluate(model_path: str | None = None, split: str = "test") -> None:
         batch=cfg.batch,
         device=cfg.device,
         workers=cfg.workers,
+        plots=True,
+        save=True,
+        name=eval_run_name,
     )
 
     m = results.results_dict
@@ -38,6 +51,17 @@ def evaluate(model_path: str | None = None, split: str = "test") -> None:
     logger.info("Recall    : %.4f", m["metrics/recall(B)"])
     logger.info("mAP50     : %.4f", m["metrics/mAP50(B)"])
     logger.info("mAP50-95  : %.4f", m["metrics/mAP50-95(B)"])
+
+    # Copy confusion matrices to results/plots/ for central access
+    PLOTS_DIR.mkdir(parents=True, exist_ok=True)
+    eval_dir = Path("runs/detect") / eval_run_name
+    for cm_file in ["confusion_matrix.png", "confusion_matrix_normalized.png"]:
+        src = eval_dir / cm_file
+        if src.exists():
+            dst = PLOTS_DIR / f"confusion_matrix_{run_name}_{split}.png" if cm_file == "confusion_matrix.png" \
+                else PLOTS_DIR / f"confusion_matrix_{run_name}_{split}_normalized.png"
+            shutil.copy2(src, dst)
+            logger.info("Confusion matrix saved → %s", dst)
 
 
 if __name__ == "__main__":
