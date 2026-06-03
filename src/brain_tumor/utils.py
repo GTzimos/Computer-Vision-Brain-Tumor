@@ -47,3 +47,48 @@ def find_best_model(runs_dir: Path = Path("runs/detect")) -> dict | None:
             }
 
     return best
+
+
+def find_latest_model(runs_dir: Path = Path("runs/detect")) -> dict | None:
+    """Return info dict for the most recently modified training run with weights.
+
+    Looks for folders matching `train*` under `runs/detect`, sorts by
+    modification time (newest first) and returns the first run that contains
+    a weights file (prefers `last.pt`, then `best.pt`, then any `.pt`).
+    """
+    if not runs_dir.exists():
+        return None
+
+    candidates = [p for p in runs_dir.iterdir() if p.is_dir() and p.name.startswith("train")]
+    if not candidates:
+        return None
+
+    # sort by modification time, newest first
+    candidates.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+
+    for train_folder in candidates:
+        weights_dir = train_folder / "weights"
+        if not weights_dir.exists():
+            continue
+
+        # prefer last.pt, then best.pt, then any .pt
+        last = weights_dir / "last.pt"
+        best = weights_dir / "best.pt"
+        chosen = None
+        if last.exists():
+            chosen = last
+        elif best.exists():
+            chosen = best
+        else:
+            pts = sorted(weights_dir.glob("*.pt"))
+            if pts:
+                chosen = pts[-1]
+
+        if chosen:
+            return {
+                "name": train_folder.name,
+                "path": chosen,
+                "folder": train_folder,
+            }
+
+    return None
