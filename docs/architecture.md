@@ -78,8 +78,8 @@ def find_best_model(runs_dir: Path = Path("runs/detect")) -> dict | None
 **Return value:**
 ```python
 {
-    "name":    str,    # π.χ. "train-glioma-strict"
-    "path":    Path,   # runs/detect/train-glioma-strict/weights/best.pt
+    "name":    str,    # π.χ. "train-018-glioma-strict-BEST"
+    "path":    Path,   # runs/detect/train-018-glioma-strict-BEST/weights/best.pt
     "epoch":   int,    # epoch στο οποίο επιτεύχθηκε το best
     "precision": float,
     "recall":  float,

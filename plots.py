@@ -9,30 +9,30 @@ import pandas as pd
 
 RUNS_DIR = Path("runs/detect")
 OUT_DIR = Path("results/plots")
-BEST_RUN = "train-glioma-strict"
+BEST_RUN = "train-018-glioma-strict-BEST"
 CLASSES = ["glioma", "meningioma", "pituitary"]
 
 # Runs με αρκετά epochs για ουσιαστική σύγκριση
 COMPARE_RUNS = [
-    "train-3",
-    "train-7",
-    "train-8",
-    "train-glioma-focus",
-    "train-glioma-strict",
-    "train-improved",
-    "train-improved-4",
-    "train-from-best",
+    "train-001-nano-baseline",
+    "train-003-nano-30ep",
+    "train-004-nano-100ep",
+    "train-017-glioma-focus",
+    "train-018-glioma-strict-BEST",
+    "train-005-medium-scratch",
+    "train-011-finetune-nano",
+    "train-012-finetune-nano-v2",
 ]
 
 COLORS = {
-    "train-glioma-strict": "#e63946",   # κόκκινο — best run
-    "train-improved-4":    "#457b9d",
-    "train-8":             "#2a9d8f",
-    "train-7":             "#e9c46a",
-    "train-glioma-focus":  "#f4a261",
-    "train-improved":      "#a8dadc",
-    "train-from-best":     "#8ecae6",
-    "train-3":             "#b5b5b5",
+    "train-018-glioma-strict-BEST": "#e63946",
+    "train-011-finetune-nano":      "#457b9d",
+    "train-004-nano-100ep":         "#2a9d8f",
+    "train-003-nano-30ep":          "#e9c46a",
+    "train-017-glioma-focus":       "#f4a261",
+    "train-005-medium-scratch":     "#a8dadc",
+    "train-012-finetune-nano-v2":   "#8ecae6",
+    "train-001-nano-baseline":      "#b5b5b5",
 }
 
 plt.rcParams.update({
@@ -272,7 +272,7 @@ def plot_metrics_dashboard() -> None:
 # 4. Radar chart — best runs head-to-head
 # ─────────────────────────────────────────────
 def plot_radar_comparison() -> None:
-    top_runs = ["train-glioma-strict", "train-improved-4", "train-8", "train-7"]
+    top_runs = ["train-018-glioma-strict-BEST", "train-011-finetune-nano", "train-004-nano-100ep", "train-003-nano-30ep"]
     metric_labels = ["Precision", "Recall", "mAP@50", "mAP@50-95 (×1.4)"]
     N = len(metric_labels)
     angles = np.linspace(0, 2 * np.pi, N, endpoint=False).tolist()
@@ -314,8 +314,8 @@ def plot_radar_comparison() -> None:
 # 5. Convergence speed — mAP50 across runs
 # ─────────────────────────────────────────────
 def plot_convergence() -> None:
-    main_runs = ["train-3", "train-improved", "train-glioma-focus",
-                 "train-glioma-strict", "train-improved-4", "train-8"]
+    main_runs = ["train-001-nano-baseline", "train-005-medium-scratch", "train-017-glioma-focus",
+                 "train-018-glioma-strict-BEST", "train-011-finetune-nano", "train-004-nano-100ep"]
 
     fig, ax = plt.subplots(figsize=(11, 6))
     fig.suptitle("mAP@50 Convergence Across Runs", fontsize=13, fontweight="bold")

@@ -4,24 +4,84 @@
 
 | Run | Epochs | mAP@50 | mAP@50-95 | Σημείωση |
 |-----|--------|--------|-----------|----------|
-| **train-glioma-strict** ⭐ | 29 | **0.9298** | 0.6951 | Καλύτερο overall |
-| train-improved-4 | 75 | 0.9273 | 0.6962 | Υψηλότερο mAP50-95 |
-| train-8 | 100 | 0.9221 | **0.6974** | Υψηλότερο mAP50-95 |
-| train-7 | 30 | 0.9168 | 0.6962 | — |
-| train-improved-5/8/9 | 21 | 0.9152 | 0.6690 | Ίδια config, ίδια αποτελέσματα |
-| train-glioma-focus | 16 | 0.9139 | 0.6764 | Early stop γρήγορα |
-| train-improved-6 | 1 | 0.9116 | 0.6791 | Crash/abort μετά από 1 epoch |
-| train-from-best | 21 | 0.9097 | 0.6474 | — |
-| train-improved | 31 | 0.8388 | 0.6107 | Χαμηλότερο LR setup |
-| train-3 | 9 | 0.7703 | 0.5424 | Πρώιμο run |
-| train-6 | 1 | 0.3882 | 0.2375 | Abort |
-| train-improved-3 | 1 | 0.2854 | 0.1666 | Abort |
+| **train-018-glioma-strict-BEST** ⭐ | 29 | **0.9298** | 0.6951 | Καλύτερο overall |
+| train-011-finetune-nano | 75 | 0.9273 | 0.6962 | Υψηλότερο mAP50-95 |
+| train-004-nano-100ep | 100 | 0.9221 | **0.6974** | Υψηλότερο mAP50-95 |
+| train-003-nano-30ep | 30 | 0.9168 | 0.6962 | — |
+| train-013-glioma-tuned-v1 / train-015-glioma-tuned-v2 / train-016-glioma-tuned-v3 | 21 | 0.9152 | 0.6690 | Ίδια config, ίδια αποτελέσματα |
+| train-017-glioma-focus | 16 | 0.9139 | 0.6764 | Early stop γρήγορα |
+| train-014-glioma-tuned-abort | 1 | 0.9116 | 0.6791 | Crash/abort μετά από 1 epoch |
+| train-012-finetune-nano-v2 | 21 | 0.9097 | 0.6474 | — |
+| train-005-medium-scratch | 31 | 0.8388 | 0.6107 | Χαμηλότερο LR setup |
+| train-001-nano-baseline | 9 | 0.7703 | 0.5424 | Πρώιμο run |
+| train-002-nano-abort | 1 | 0.3882 | 0.2375 | Abort |
+| train-006-medium-abort | 1 | 0.2854 | 0.1666 | Abort |
 
 ---
 
-## Καλύτερο Run: `train-glioma-strict`
+## Χρονολογική Σειρά Runs
 
-**Model:** `runs/detect/train-glioma-strict/weights/best.pt`
+### Φάση 1 — Nano baseline (yolo11n.pt)
+| Run | Παλιό Όνομα | Περιγραφή |
+|-----|------------|-----------|
+| train-001-nano-baseline | train-3 | Πρώτο surviving nano run |
+| train-002-nano-abort | train-6 | Abort μετά από 1 epoch |
+| train-003-nano-30ep | train-7 | Nano, 30 epochs, καλά αποτελέσματα |
+| train-004-nano-100ep | train-8 | Nano, 100 epochs — best nano |
+
+### Φάση 2 — Medium από μηδέν (yolo11m.pt)
+| Run | Παλιό Όνομα | Περιγραφή |
+|-----|------------|-----------|
+| train-005-medium-scratch | train-improved | Medium model, χαμηλό LR |
+| train-006-medium-abort | train-improved-3 | Abort μετά από 1 epoch |
+| train-007-medium-v2 | train-run-3 | Medium v2 |
+| train-008-medium-v3 | train-run-4 | Medium v3 |
+| train-009-medium-v4 | train-run-5 | Medium v4 |
+| train-010-medium-v5 | train-run-6 | Medium v5 |
+
+### Φάση 3 — Fine-tuning από nano best (train-004/weights/best.pt)
+| Run | Παλιό Όνομα | Περιγραφή |
+|-----|------------|-----------|
+| train-011-finetune-nano | train-improved-4 | Fine-tune από nano best → mAP=0.9273 |
+| train-012-finetune-nano-v2 | train-from-best | Εναλλακτικό fine-tune |
+
+### Φάση 4 — Experiments από train-011 weights
+| Run | Παλιό Όνομα | Περιγραφή |
+|-----|------------|-----------|
+| train-013-glioma-tuned-v1 | train-improved-5 | mAP=0.9152 |
+| train-014-glioma-tuned-abort | train-improved-6 | Abort μετά από 1 epoch |
+| train-015-glioma-tuned-v2 | train-improved-8 | mAP=0.9152 |
+| train-016-glioma-tuned-v3 | train-improved-9 | mAP=0.9152 |
+| train-017-glioma-focus | train-glioma-focus | Glioma-focused config |
+| **train-018-glioma-strict-BEST** ⭐ | train-glioma-strict | **BEST — mAP=0.9298** |
+
+### Φάση 5 — Επέκταση από best run
+| Run | Παλιό Όνομα | Περιγραφή |
+|-----|------------|-----------|
+| train-019-glioma-strict-v2 | train-glioma-strict-2 | Από train-018/best.pt |
+| train-020-glioma-strict-v3 | train-glioma-strict-3 | Από train-019/best.pt |
+| train-021-glioma-strict-v4 | train-glioma-strict-4 | Από train-019/best.pt |
+
+### Φάση 6 — Late experiments (από train-021 weights)
+| Run | Παλιό Όνομα | Περιγραφή |
+|-----|------------|-----------|
+| train-022-resume-strict4-50ep | train-run | 50 epochs |
+| train-023-resume-strict4-300ep | train-run-2 | 300 epochs |
+
+### Evaluations (test set)
+| Run | Παλιό Όνομα | Περιγραφή |
+|-----|------------|-----------|
+| eval-001-test-run | train-run_test | Test evaluation |
+| eval-002-test-run-v2 | train-run_test-2 | Test evaluation v2 |
+| eval-003-test-run10 | train-run-6_test | Test run10 evaluation |
+| eval-004-final | test_evaluation | Final evaluation |
+| eval-005-final-v2 | test_evaluation-2 | Final evaluation v2 |
+
+---
+
+## Καλύτερο Run: `train-018-glioma-strict-BEST`
+
+**Model:** `runs/detect/train-018-glioma-strict-BEST/weights/best.pt`
 
 ### Hyperparameters
 
@@ -51,8 +111,6 @@ patience  = 20
 Το run τερμάτισε στο epoch 29 λόγω early stopping (patience=20):
 - Best epoch: **9** (mAP50 = 0.9298)
 - Epochs 10–29: καμία βελτίωση πάνω από 0.9298
-
-Αυτό σημαίνει ότι το μοντέλο συγκλίνει γρήγορα με αυτό το learning rate (0.0001).
 
 ---
 

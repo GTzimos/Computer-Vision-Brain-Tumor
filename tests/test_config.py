@@ -6,7 +6,7 @@ from src.brain_tumor.config import TrainConfig
 
 def test_defaults():
     cfg = TrainConfig()
-    assert cfg.epochs == 50
+    assert cfg.epochs == 300
     assert cfg.imgsz == 768
     assert cfg.batch == 12
     assert cfg.optimizer == "AdamW"

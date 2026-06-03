@@ -120,7 +120,7 @@ python train.py
 python evaluate.py
 
 # Συγκεκριμένο model / split
-python evaluate.py --model runs/detect/train-glioma-strict/weights/best.pt --split val
+python evaluate.py --model runs/detect/train-018-glioma-strict-BEST/weights/best.pt --split val
 ```
 
 ### Inference σε νέες εικόνες
@@ -141,11 +141,11 @@ python find_best_model.py
 
 | Run | Epochs | mAP@50 | mAP@50-95 |
 |-----|--------|--------|-----------|
-| **train-glioma-strict** ⭐ | 29 | **0.9298** | 0.6951 |
-| train-improved-4 | 75 | 0.9273 | 0.6962 |
-| train-8 | 100 | 0.9221 | 0.6974 |
-| train-7 | 30 | 0.9168 | 0.6962 |
-| train-glioma-focus | 16 | 0.9139 | 0.6764 |
+| **train-018-glioma-strict-BEST** ⭐ | 29 | **0.9298** | 0.6951 |
+| train-011-finetune-nano | 75 | 0.9273 | 0.6962 |
+| train-004-nano-100ep | 100 | 0.9221 | 0.6974 |
+| train-003-nano-30ep | 30 | 0.9168 | 0.6962 |
+| train-017-glioma-focus | 16 | 0.9139 | 0.6764 |
 
 Αναλυτική ανάλυση όλων των experiments: [docs/experiments.md](docs/experiments.md)
 
