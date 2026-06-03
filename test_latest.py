@@ -5,6 +5,7 @@ Usage: python test_latest.py
 import logging
 from pathlib import Path
 
+import torch
 from ultralytics import YOLO
 
 from src.brain_tumor.config import TrainConfig
@@ -14,8 +15,17 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-def main():
+def _resolve_device(device: str | int | None) -> str | int:
+    if not torch.cuda.is_available():
+        return "cpu"
+    if device is not None:
+        return device
+    return 0
+
+
+def main(device: str | int | None = None):
     cfg = TrainConfig()
+    eval_device = _resolve_device(device)
     latest = find_latest_model()
     if not latest:
         logger.error("No recent training run with weights found under runs/detect")
@@ -32,7 +42,7 @@ def main():
         split="test",
         imgsz=cfg.imgsz,
         batch=cfg.batch,
-        device=cfg.device,
+        device=eval_device,
         workers=cfg.workers,
         name=f"{latest['name']}_test",
     )

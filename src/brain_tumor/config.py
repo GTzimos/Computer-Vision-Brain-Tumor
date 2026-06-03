@@ -13,13 +13,13 @@ class TrainConfig:
     epochs: int = 300
     imgsz: int = 768
     batch: int = 12
-    patience: int = 20
+    patience: int = 1000  # Disable early stopping - run all epochs
     device: int = 0
     workers: int = 4
     # Whether to resume from the best previous run when available
     resume_from_best: bool = False
     # Quick training mode: uses smaller images, larger batch, more workers, fewer epochs
-    fast_mode: bool = True
+    fast_mode: bool = False
 
     # Optimizer
     optimizer: str = "AdamW"
