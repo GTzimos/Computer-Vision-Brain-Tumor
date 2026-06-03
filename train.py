@@ -125,13 +125,31 @@ def train(cfg: TrainConfig | None = None) -> None:
 
     cfg.validate()
 
-    best = find_best_model()
-    if best:
-        logger.info("Resuming from best previous run: %s", best["name"])
-        logger.info("  mAP@50: %.4f | mAP@50-95: %.4f", best["mAP50"], best["mAP50-95"])
-        model_path = best["path"]
+    # If requested, apply fast-mode overrides to speed up training (lower quality)
+    if cfg.fast_mode:
+        logger.info("Fast mode enabled: applying speed-oriented overrides")
+        # reduce image size for faster preprocessing and forward/backward passes
+        cfg.imgsz = min(cfg.imgsz, 512)
+        # increase batch to improve throughput (may require more GPU memory)
+        cfg.batch = max(cfg.batch, 16)
+        # raise workers for faster data loading
+        cfg.workers = max(cfg.workers, 8)
+        # reduce patience so training stops earlier on no improvement
+        cfg.patience = min(cfg.patience, 10)
+        # reduce epochs to limit total runtime
+        cfg.epochs = min(cfg.epochs, 300)
+
+    if cfg.resume_from_best:
+        best = find_best_model()
+        if best:
+            logger.info("Resuming from best previous run: %s", best["name"])
+            logger.info("  mAP@50: %.4f | mAP@50-95: %.4f", best["mAP50"], best["mAP50-95"]) 
+            model_path = best["path"]
+        else:
+            logger.warning("No prior runs found, starting from baseline %s", cfg.baseline_model)
+            model_path = cfg.baseline_model
     else:
-        logger.warning("No prior runs found, starting from baseline %s", cfg.baseline_model)
+        logger.info("Starting training from baseline model (no resume): %s", cfg.baseline_model)
         model_path = cfg.baseline_model
 
     model = YOLO(model_path)

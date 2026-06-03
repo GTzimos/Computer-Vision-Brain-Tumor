@@ -10,12 +10,16 @@ class TrainConfig:
     run_name: str = "train-run"
 
     # Training
-    epochs: int = 50
+    epochs: int = 300
     imgsz: int = 768
     batch: int = 12
     patience: int = 20
     device: int = 0
     workers: int = 4
+    # Whether to resume from the best previous run when available
+    resume_from_best: bool = False
+    # Quick training mode: uses smaller images, larger batch, more workers, fewer epochs
+    fast_mode: bool = True
 
     # Optimizer
     optimizer: str = "AdamW"
