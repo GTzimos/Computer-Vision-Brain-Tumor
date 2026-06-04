@@ -66,16 +66,14 @@ def evaluate(
     logger.info("mAP50     : %.4f", m["metrics/mAP50(B)"])
     logger.info("mAP50-95  : %.4f", m["metrics/mAP50-95(B)"])
 
-    # Copy confusion matrices to results/plots/ for central access
-    PLOTS_DIR.mkdir(parents=True, exist_ok=True)
+    # Copy all plots to results/plots/<run_name>/ subfolder
+    run_plots_dir = PLOTS_DIR / run_name
+    run_plots_dir.mkdir(parents=True, exist_ok=True)
     eval_dir = Path("runs/detect") / eval_run_name
-    for cm_file in ["confusion_matrix.png", "confusion_matrix_normalized.png"]:
-        src = eval_dir / cm_file
-        if src.exists():
-            dst = PLOTS_DIR / f"confusion_matrix_{run_name}_{split}.png" if cm_file == "confusion_matrix.png" \
-                else PLOTS_DIR / f"confusion_matrix_{run_name}_{split}_normalized.png"
-            shutil.copy2(src, dst)
-            logger.info("Confusion matrix saved → %s", dst)
+    for plot_file in eval_dir.glob("*.png"):
+        dst = run_plots_dir / plot_file.name
+        shutil.copy2(plot_file, dst)
+        logger.info("Plot saved → %s", dst)
 
 
 if __name__ == "__main__":

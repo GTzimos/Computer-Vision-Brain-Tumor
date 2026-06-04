@@ -10,12 +10,12 @@ class TrainConfig:
     run_name: str = "train-run"
 
     # Training
-    epochs: int = 300
-    imgsz: int = 768
-    batch: int = 12
+    epochs: int = 125
+    imgsz: int = 512
+    batch: int = 16
     patience: int = 1000  # Disable early stopping - run all epochs
     device: int = 0
-    workers: int = 4
+    workers: int = 2  # keep low to avoid WinError 1450 (resource exhaustion)
     # Whether to resume from the best previous run when available
     resume_from_best: bool = False
     # Quick training mode: uses smaller images, larger batch, more workers, fewer epochs
