@@ -1,8 +1,8 @@
-# Brain Tumor Detection — YOLOv11
+# Brain Tumor Detection — YOLOv11 & YOLOv9
 
-Σύστημα ανίχνευσης και εντοπισμού όγκων εγκεφάλου σε MRI εικόνες, βασισμένο στο **YOLOv11** της Ultralytics. Ανιχνεύει τρία είδη όγκων (glioma, meningioma, pituitary) με polygon segmentation masks.
+Σύστημα ανίχνευσης και εντοπισμού όγκων εγκεφάλου σε MRI εικόνες. Υποστηρίζει **YOLOv11** (Ultralytics) και **YOLOv9**. Ανιχνεύει τρία είδη όγκων (glioma, meningioma, pituitary) με polygon segmentation masks.
 
-**Καλύτερα αποτελέσματα:** mAP@50 = **0.9298** | mAP@50-95 = **0.6951**
+**Καλύτερα αποτελέσματα:** mAP@50 = **0.9344** | mAP@50-95 = **0.7001** *(train-run-9, YOLOv11m)*
 
 ---
 
@@ -38,11 +38,13 @@ Brain Test/
 │   └── experiments.md           # Ιστορικό experiments & αποτελέσματα
 │
 ├── BrainTumor/
-│   └── BrainTumorYolov11/        # Dataset (3,064 MRI εικόνες)
-│       ├── train/images|labels/  # 2,144 εικόνες
-│       ├── valid/images|labels/  # 612 εικόνες
-│       ├── test/images|labels/   # 308 εικόνες
-│       └── data.yaml             # Dataset config (3 κλάσεις)
+│   ├── BrainTumorYolov11/        # Dataset YOLOv11 (3,064 MRI εικόνες)
+│   │   ├── train/images|labels/  # 2,144 εικόνες
+│   │   ├── valid/images|labels/  # 612 εικόνες
+│   │   ├── test/images|labels/   # 308 εικόνες
+│   │   └── data.yaml
+│   └── BrainTumorYolov9/         # Dataset YOLOv9 (ίδιες εικόνες, v9 format)
+│       └── data.yaml
 │
 ├── runs/detect/                  # Output από κάθε training run
 │   └── <run-name>/
@@ -50,13 +52,15 @@ Brain Test/
 │       ├── weights/last.pt       # Τελευταία βάρη
 │       └── results.csv           # Metrics ανά epoch
 │
-├── train.py                      # ▶ Εκπαίδευση μοντέλου
+├── train.py                      # ▶ Εκπαίδευση YOLOv11
+├── train_yolov9.py               # ▶ Εκπαίδευση YOLOv9
 ├── evaluate.py                   # ▶ Αξιολόγηση σε val/test set
 ├── predict.py                    # ▶ Inference σε νέες εικόνες
 ├── find_best_model.py            # ▶ CLI — εμφανίζει καλύτερο run
 │
-├── yolo11m.pt                    # Pretrained baseline (medium, 38.8 MB)
-├── yolo11n.pt                    # Pretrained baseline (nano, 5.4 MB)
+├── yolo11m.pt                    # Pretrained YOLOv11 medium
+├── yolo11n.pt                    # Pretrained YOLOv11 nano
+├── yolo26n.pt                    # Pretrained weights (variant)
 └── pyproject.toml                # Dependencies & pytest config
 ```
 
@@ -107,23 +111,29 @@ pip install pytest pytest-cov
 ## Γρήγορη Χρήση
 
 ### Εκπαίδευση
+
 ```bash
-# Φορτώνει αυτόματα το καλύτερο προηγούμενο run ως σημείο εκκίνησης
+# YOLOv11 — φορτώνει αυτόματα το καλύτερο προηγούμενο run ως σημείο εκκίνησης
 python train.py
+
+# YOLOv9 — 150 epochs, max 2 ώρες
+python train_yolov9.py
 ```
 
-Για να αλλάξεις hyperparameters, επεξεργάσου το `src/brain_tumor/config.py`.
+Για να αλλάξεις hyperparameters YOLOv11, επεξεργάσου το `src/brain_tumor/config.py`.
 
 ### Αξιολόγηση
+
 ```bash
 # Test set με το καλύτερο model
 python evaluate.py
 
 # Συγκεκριμένο model / split
-python evaluate.py --model runs/detect/train-018-glioma-strict-BEST/weights/best.pt --split val
+python evaluate.py --model runs/detect/train-run-9/weights/best.pt --split val
 ```
 
 ### Inference σε νέες εικόνες
+
 ```bash
 python predict.py path/to/image.jpg
 python predict.py path/to/folder/
@@ -131,6 +141,7 @@ python predict.py path/to/image.jpg --conf 0.4
 ```
 
 ### Εύρεση καλύτερου model
+
 ```bash
 python find_best_model.py
 ```
@@ -139,13 +150,15 @@ python find_best_model.py
 
 ## Αποτελέσματα Training
 
-| Run | Epochs | mAP@50 | mAP@50-95 |
-|-----|--------|--------|-----------|
-| **train-018-glioma-strict-BEST** ⭐ | 29 | **0.9298** | 0.6951 |
-| train-011-finetune-nano | 75 | 0.9273 | 0.6962 |
-| train-004-nano-100ep | 100 | 0.9221 | 0.6974 |
-| train-003-nano-30ep | 30 | 0.9168 | 0.6962 |
-| train-017-glioma-focus | 16 | 0.9139 | 0.6764 |
+| Run | Model | Epochs | mAP@50 | mAP@50-95 | Best Epoch |
+|-----|-------|--------|--------|-----------|-----------|
+| **train-run-9** ⭐ | YOLOv11m | 125 | **0.9344** | **0.7001** | 69 |
+| train-yolov9-run-1 | YOLOv9c | 80 | 0.9243 | 0.6939 | 43 |
+| train-run-8 | YOLOv11m | 1 (abort) | — | — | — |
+| train-run, train-run-2, train-run-3, train-run-6 | YOLOv11 | — | — | — | — |
+| train-glioma-strict-2/3/4 | YOLOv11 | — | — | — | — |
+
+> Τα runs χωρίς metrics δεν έχουν `results.csv` — έχουν weights αλλά δεν αξιολογήθηκαν μέσω `find_best_model()`.
 
 Αναλυτική ανάλυση όλων των experiments: [docs/experiments.md](docs/experiments.md)
 
@@ -185,51 +198,16 @@ pytest tests/test_data.py -v
 ## Git Workflow
 
 ```
-master   ← Production-ready κώδικας (μόνο μέσω PR από main)
-main     ← Integration branch (daily merges από feature branches)
-feature/ ← Ένα branch ανά task
+master   ← Production-ready κώδικας
 ```
 
 ### Καθημερινή διαδικασία
 
 ```bash
-# 1. Ξεκινάς από main
-git switch main
-git pull origin main
-
-# 2. Φτιάχνεις feature branch
-git switch -c feature/my-task
-
-# 3. Κάνεις αλλαγές και commit
-git add .
+# 1. Κάνεις αλλαγές και commit
+git add <files>
 git commit -m "feat: my change"
 
-# 4. Ανεβάζεις και ανοίγεις PR
-git push -u origin feature/my-task
-# → Άνοιξε PR στο GitHub: feature/my-task → main
-```
-
-### Release (main → master)
-
-```bash
-git switch master
-git pull origin master
-git merge --ff-only origin/main
+# 2. Ανεβάζεις στο GitHub
 git push origin master
-```
-
-### Flowchart
-
-```mermaid
-flowchart TD
-    A[Ενημερωμένο main] --> B[Create feature branch]
-    B --> C[Αλλαγές & commits]
-    C --> D[Push στο GitHub]
-    D --> E[Open Pull Request → main]
-    E --> F[Code Review]
-    F --> G{Εγκρίθηκε;}
-    G -- Ναι --> H[Merge στο main]
-    G -- Όχι --> C
-    H --> I[Delete feature branch]
-    I --> B
 ```

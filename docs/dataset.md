@@ -2,10 +2,10 @@
 
 ## Επισκόπηση
 
-**Dataset:** BrainTumor YOLOv11  
-**Task:** Object detection / segmentation σε MRI εγκεφάλου  
-**Location:** `BrainTumor/BrainTumorYolov11/`  
-**Config:** `BrainTumor/BrainTumorYolov11/data.yaml`
+**Dataset:** BrainTumor (MRI Brain Tumor Detection)
+**Task:** Object detection / segmentation σε MRI εγκεφάλου
+**Location:** `BrainTumor/`
+**Εικόνες:** 3,064 MRI scans — 3 κλάσεις όγκων
 
 ---
 
@@ -27,6 +27,18 @@
 | `valid` | 612 | 612 | 20% |
 | `test` | 308 | 308 | 10% |
 | **Σύνολο** | **3,064** | **3,064** | — |
+
+---
+
+## Dataset Variants
+
+Υπάρχουν δύο ενεργά formats — ίδιες εικόνες, διαφορετικό packaging για κάθε YOLO generation:
+
+| Φάκελος | Χρήση | Config |
+|---------|-------|--------|
+| `BrainTumor/BrainTumorYolov11/` | ✅ YOLOv11 training (`train.py`) | `data.yaml` με v11 paths |
+| `BrainTumor/BrainTumorYolov9/` | ✅ YOLOv9 training (`train_yolov9.py`) | `data.yaml` με v9 paths |
+| `BrainTumor/BrainTumorYolov8/` | Παλαιότερη έκδοση — δεν χρησιμοποιείται | — |
 
 ---
 
@@ -89,26 +101,15 @@ names:
 
 ## Σημαντικές Παρατηρήσεις
 
-**Γιατί segmentation αντί για bounding box:**  
+**Γιατί segmentation αντί για bounding box:**
 Οι όγκοι έχουν ακανόνιστο σχήμα. Τα polygon masks δίνουν ακριβέστερο περίγραμμα, ιδιαίτερα για glioma που εξαπλώνεται ασύμμετρα.
 
-**Γιατί `imgsz=768` (και όχι 640):**  
-Οι MRI εικόνες έχουν λεπτές αναλογίες και μικρές αλλαγές στην υφή που χάνονται σε χαμηλότερη ανάλυση.
-
-**Γιατί `mosaic=0.0`:**  
+**Γιατί `mosaic=0.0`:**
 Το mosaic augmentation κόβει και συνδυάζει εικόνες — αυτό παράγει μη ρεαλιστικές ιατρικές εικόνες και βλάπτει την εκπαίδευση.
 
----
-
-## Dataset Variants
-
-Στο φάκελο `BrainTumor/` υπάρχουν και άλλες εκδοχές:
-
-| Φάκελος | Χρήση |
-|---------|-------|
-| `BrainTumorYolov11/` | ✅ Ενεργό — χρησιμοποιείται για training |
-| `BrainTumorYolov8/` | Παλαιότερη έκδοση — δεν χρησιμοποιείται |
-| `BrainTumorYolov9/` | Παλαιότερη έκδοση — δεν χρησιμοποιείται |
+**`imgsz` επιλογή:**
+- `512`: Γρηγορότερο training, αρκετό για τις τρέχουσες εικόνες (train-run-9, train-yolov9-run-1)
+- `768`: Υψηλότερη ανάλυση — χρησιμοποιείται σε παλαιότερα fine-tuned runs
 
 ---
 

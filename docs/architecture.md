@@ -2,23 +2,24 @@
 
 ## Επισκόπηση
 
-Το project είναι δομημένο σε τρία στρώματα:
+Το project υποστηρίζει δύο αρχιτεκτονικές YOLO:
 
 ```
-┌─────────────────────────────────────────────────┐
-│              Entry Points (root)                │
-│    train.py  │  evaluate.py  │  predict.py      │
-└──────────────┬──────────────────────────────────┘
-               │ import
-┌──────────────▼──────────────────────────────────┐
-│          src/brain_tumor/ (package)             │
-│      config.py         │      utils.py          │
-└──────────────┬──────────────────────────────────┘
-               │ uses
-┌──────────────▼──────────────────────────────────┐
-│           Ultralytics YOLO (external)           │
-│    YOLO.train()  │  YOLO.val()  │  YOLO.predict │
-└─────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│                    Entry Points (root)                          │
+│   train.py  │  train_yolov9.py  │  evaluate.py  │  predict.py  │
+└──────────────────────┬──────────────────────────────────────────┘
+                       │ import
+┌──────────────────────▼──────────────────────────────────────────┐
+│                 src/brain_tumor/ (package)                      │
+│           config.py             │           utils.py            │
+└──────────────────────┬──────────────────────────────────────────┘
+                       │ uses
+┌──────────────────────▼──────────────────────────────────────────┐
+│                 Ultralytics YOLO (external)                     │
+│    YOLO.train()  │  YOLO.val()  │  YOLO.predict()              │
+│    ── YOLOv11 ──────────────── YOLOv9 ──                       │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -27,7 +28,7 @@
 
 ### `src/brain_tumor/config.py`
 
-**Σκοπός:** Κεντρικό σημείο για όλα τα hyperparameters. Αλλάζεις εδώ — πουθενά αλλού.
+**Σκοπός:** Κεντρικό σημείο για όλα τα hyperparameters YOLOv11. Αλλάζεις εδώ — πουθενά αλλού.
 
 ```python
 @dataclass
@@ -78,8 +79,8 @@ def find_best_model(runs_dir: Path = Path("runs/detect")) -> dict | None
 **Return value:**
 ```python
 {
-    "name":    str,    # π.χ. "train-018-glioma-strict-BEST"
-    "path":    Path,   # runs/detect/train-018-glioma-strict-BEST/weights/best.pt
+    "name":    str,    # π.χ. "train-run-9"
+    "path":    Path,   # runs/detect/train-run-9/weights/best.pt
     "epoch":   int,    # epoch στο οποίο επιτεύχθηκε το best
     "precision": float,
     "recall":  float,
@@ -94,11 +95,13 @@ def find_best_model(runs_dir: Path = Path("runs/detect")) -> dict | None
 - `best.pt` δεν υπάρχει → skip (damaged run)
 - `results.csv` unreadable → skip
 
+> Σημ.: Runs χωρίς `results.csv` (π.χ. train-run, train-glioma-strict-*) δεν εντοπίζονται από αυτή τη συνάρτηση.
+
 ---
 
 ### `train.py`
 
-**Σκοπός:** Κύριο entry point για εκπαίδευση.
+**Σκοπός:** Κύριο entry point για εκπαίδευση **YOLOv11**.
 
 **Ροή εκτέλεσης:**
 ```
@@ -111,8 +114,33 @@ train()
   └── model.val(split='test', ...)  ← τελική αξιολόγηση
 ```
 
-**Γιατί φορτώνει το best από προηγούμενα runs:**  
+**Γιατί φορτώνει το best από προηγούμενα runs:**
 Κάθε νέο run ξεκινάει από το καλύτερο checkpoint που έχει ήδη βρεθεί, άρα δεν χάνεται η προηγούμενη δουλειά.
+
+---
+
+### `train_yolov9.py`
+
+**Σκοπός:** Entry point για εκπαίδευση **YOLOv9c** — standalone script χωρίς dependency στο `src/brain_tumor/`.
+
+**Βασικές διαφορές από `train.py`:**
+
+| Παράμετρος | train.py (YOLOv11) | train_yolov9.py (YOLOv9) |
+|-----------|-------------------|--------------------------|
+| Model | yolo11m.pt | yolov9c.pt |
+| Dataset | BrainTumorYolov11/data.yaml | BrainTumorYolov9/data.yaml |
+| Time limit | Κανένα | 2 ώρες (`time=2.0`) |
+| patience | 20 (early stop) | 9999 (disabled) |
+| imgsz | 768 | 512 |
+| Auto-resume | Ναι (find_best_model) | Όχι (fixed start) |
+
+**Ροή εκτέλεσης:**
+```
+main()
+  ├── DATA_YAML validation
+  ├── YOLO("yolov9c.pt").train(...)  ← 150 epochs, max 2h
+  └── model.val(split="test", ...)   ← αξιολόγηση test set
+```
 
 ---
 
@@ -151,17 +179,17 @@ Thin CLI wrapper — καλεί `src.brain_tumor.utils.find_best_model()` και
 ## Data Flow (Training)
 
 ```
-BrainTumor/BrainTumorYolov11/
-    train/images/  ──────────────────────────────┐
-    train/labels/  ──────────────────────────────┤
-    data.yaml      ──→ YOLO.train()              │
-                           │                     │
-                   runs/detect/<run-name>/        │
-                       weights/best.pt  ←────────┘
-                       weights/last.pt
-                       results.csv      ←── metrics per epoch
-                       confusion_matrix.png
-                       BoxPR_curve.png
+BrainTumor/BrainTumorYolov11/     BrainTumor/BrainTumorYolov9/
+    train/images/  ─────────────┐      train/images/  ─────────────┐
+    train/labels/  ─────────────┤      (ίδιες εικόνες, v9 format)  │
+    data.yaml      ─→ train.py  │      data.yaml  ─→ train_yolov9  │
+                       │        │                      │            │
+               runs/detect/<run>/             runs/detect/<run>/    │
+                   weights/best.pt ←──────────────────────────────┘
+                   weights/last.pt
+                   results.csv      ← metrics per epoch
+                   confusion_matrix.png
+                   BoxPR_curve.png
 ```
 
 ---
@@ -170,13 +198,15 @@ BrainTumor/BrainTumorYolov11/
 
 | Parameter | Τιμή | Γιατί |
 |-----------|------|-------|
-| `imgsz=768` | 768px | Υψηλή ανάλυση για medical imaging (MRI λεπτομέρεια) |
+| `imgsz=512` (train-run-9) | 512px | Ισορροπία ταχύτητας/ακρίβειας — GPU-friendly |
+| `imgsz=768` (παλαιότερα) | 768px | Υψηλή ανάλυση για MRI λεπτομέρεια |
 | `optimizer=AdamW` | AdamW | Explicit δήλωση αποτρέπει το YOLO auto-select |
 | `lr0=0.0001` | 0.0001 | Μικρό LR για fine-tuning — αποφεύγει catastrophic forgetting |
 | `box=10.0` | 10.0 | Αυξημένο από default 7.5 — έμφαση στο localization |
 | `cls=1.0` | 1.0 | Αυξημένο από default 0.5 — βελτιώνει class discrimination |
 | `mosaic=0.0` | off | Το mosaic distorts medical images — απενεργοποιημένο |
-| `patience=20` | 20 | 20 epochs περιθώριο πριν early stop |
+| `patience=20` | 20 | 20 epochs περιθώριο πριν early stop (YOLOv11) |
+| `time=2.0` | 2h | Time limit για YOLOv9 — αντί για patience |
 
 ---
 
