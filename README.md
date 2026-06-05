@@ -1,8 +1,8 @@
 # Brain Tumor Detection — YOLOv11 & YOLOv9
 
-Σύστημα ανίχνευσης και εντοπισμού όγκων εγκεφάλου σε MRI εικόνες. Υποστηρίζει **YOLOv11** (Ultralytics) και **YOLOv9**. Ανιχνεύει τρία είδη όγκων (glioma, meningioma, pituitary) με polygon segmentation masks.
+Σύστημα ανίχνευσης και εντοπισμού όγκων εγκεφάλου σε MRI εικόνες με χρήση αρχιτεκτονικών YOLO. Ανιχνεύει τρία είδη όγκων (glioma, meningioma, pituitary) μέσω polygon segmentation masks.
 
-**Καλύτερα αποτελέσματα:** mAP@50 = **0.9344** | mAP@50-95 = **0.7001** *(train-run-9, YOLOv11m)*
+**Καλύτερα αποτελέσματα:** mAP@50 = **0.9344** | mAP@50-95 = **0.7001** *(YOLOv11m, 125 epochs)*
 
 ---
 
@@ -11,11 +11,10 @@
 - [Δομή Project](#δομή-project)
 - [Εγκατάσταση](#εγκατάσταση)
 - [Dataset](#dataset)
-- [Γρήγορη Χρήση](#γρήγορη-χρήση)
-- [Αποτελέσματα Training](#αποτελέσματα-training)
+- [Χρήση](#χρήση)
+- [Αποτελέσματα](#αποτελέσματα)
 - [Tests](#tests)
-- [Documentation](#documentation)
-- [Git Workflow](#git-workflow)
+- [Τεκμηρίωση](#τεκμηρίωση)
 
 ---
 
@@ -23,45 +22,46 @@
 
 ```
 Brain Test/
-├── src/brain_tumor/              # Βασικό Python package
-│   ├── config.py                 # TrainConfig — όλα τα hyperparameters εδώ
-│   └── utils.py                  # find_best_model() utility
+├── src/brain_tumor/
+│   ├── config.py                 # TrainConfig — hyperparameters
+│   └── utils.py                  # find_best_model, find_latest_model
 │
-├── tests/                        # Test suite — 24 tests
-│   ├── test_config.py            # Unit tests για TrainConfig
-│   ├── test_utils.py             # Unit tests για find_best_model
-│   └── test_data.py              # Dataset integrity checks
+├── tests/
+│   ├── test_config.py
+│   ├── test_utils.py
+│   └── test_data.py
 │
-├── docs/                         # Τεκμηρίωση
-│   ├── architecture.md           # Αρχιτεκτονική & κώδικας
-│   ├── dataset.md                # Dataset, format, κλάσεις
-│   └── experiments.md           # Ιστορικό experiments & αποτελέσματα
+├── docs/
+│   ├── architecture.md
+│   ├── dataset.md
+│   ├── experiments.md
+│   └── yolo_pipeline.md
 │
 ├── BrainTumor/
-│   ├── BrainTumorYolov11/        # Dataset YOLOv11 (3,064 MRI εικόνες)
+│   ├── BrainTumorYolov11/        # 3,064 MRI εικόνες — YOLOv11 format
 │   │   ├── train/images|labels/  # 2,144 εικόνες
 │   │   ├── valid/images|labels/  # 612 εικόνες
 │   │   ├── test/images|labels/   # 308 εικόνες
 │   │   └── data.yaml
-│   └── BrainTumorYolov9/         # Dataset YOLOv9 (ίδιες εικόνες, v9 format)
+│   └── BrainTumorYolov9/         # Ίδιες εικόνες — YOLOv9 format
 │       └── data.yaml
 │
-├── runs/detect/                  # Output από κάθε training run
+├── runs/detect/                  # Output κάθε training run
 │   └── <run-name>/
-│       ├── weights/best.pt       # Καλύτερα βάρη
-│       ├── weights/last.pt       # Τελευταία βάρη
-│       └── results.csv           # Metrics ανά epoch
+│       ├── weights/best.pt
+│       ├── weights/last.pt
+│       └── results.csv
 │
-├── train.py                      # ▶ Εκπαίδευση YOLOv11
-├── train_yolov9.py               # ▶ Εκπαίδευση YOLOv9
-├── evaluate.py                   # ▶ Αξιολόγηση σε val/test set
-├── predict.py                    # ▶ Inference σε νέες εικόνες
-├── find_best_model.py            # ▶ CLI — εμφανίζει καλύτερο run
+├── train.py                      # Εκπαίδευση YOLOv11
+├── train_yolov9.py               # Εκπαίδευση YOLOv9
+├── evaluate.py                   # Αξιολόγηση σε val/test set
+├── predict.py                    # Inference σε νέες εικόνες
+├── test_latest.py                # Γρήγορη αξιολόγηση τελευταίου run
+├── find_best_model.py            # Εμφανίζει το καλύτερο run
 │
 ├── yolo11m.pt                    # Pretrained YOLOv11 medium
 ├── yolo11n.pt                    # Pretrained YOLOv11 nano
-├── yolo26n.pt                    # Pretrained weights (variant)
-└── pyproject.toml                # Dependencies & pytest config
+└── pyproject.toml
 ```
 
 ---
@@ -71,7 +71,6 @@ Brain Test/
 **Απαιτήσεις:** Python 3.12+, NVIDIA GPU (συνιστάται)
 
 ```bash
-# 1. Δημιουργία virtual environment
 python -m venv .venv
 
 # Windows
@@ -80,14 +79,9 @@ python -m venv .venv
 # Linux / Mac
 source .venv/bin/activate
 
-# 2. Εγκατάσταση dependencies
-pip install ultralytics torch pandas pyyaml
-
-# 3. Dev dependencies (για tests)
-pip install pytest pytest-cov
+pip install ultralytics torch pandas pyyaml matplotlib
+pip install pytest pytest-cov  # για tests
 ```
-
-> Εναλλακτικά με Poetry: `source ./dev_env.sh` (Linux/Mac) ή `poetry install` (Windows).
 
 ---
 
@@ -100,39 +94,39 @@ pip install pytest pytest-cov
 | Test  | 308     | 10%     |
 | **Σύνολο** | **3,064** | — |
 
-**Κλάσεις:** `glioma` · `meningioma` · `pituitary`
+**Κλάσεις:** `glioma` (0) · `meningioma` (1) · `pituitary` (2)
 
-**Annotation format:** YOLO segmentation (polygon — `class_id x1 y1 x2 y2 ... xn yn`)
+**Annotation format:** YOLO segmentation — polygon masks (`class_id x1 y1 x2 y2 ... xn yn`, normalized στο [0,1])
 
 Αναλυτικά: [docs/dataset.md](docs/dataset.md)
 
 ---
 
-## Γρήγορη Χρήση
+## Χρήση
 
 ### Εκπαίδευση
 
 ```bash
-# YOLOv11 — φορτώνει αυτόματα το καλύτερο προηγούμενο run ως σημείο εκκίνησης
+# YOLOv11
 python train.py
 
-# YOLOv9 — 150 epochs, max 2 ώρες
+# YOLOv9 (150 epochs, max 2 ώρες)
 python train_yolov9.py
 ```
 
-Για να αλλάξεις hyperparameters YOLOv11, επεξεργάσου το `src/brain_tumor/config.py`.
+Hyperparameters στο `src/brain_tumor/config.py`.
 
 ### Αξιολόγηση
 
 ```bash
-# Test set με το καλύτερο model
+# Καλύτερο model στο test set
 python evaluate.py
 
-# Συγκεκριμένο model / split
+# Συγκεκριμένο model ή split
 python evaluate.py --model runs/detect/train-run-9/weights/best.pt --split val
 ```
 
-### Inference σε νέες εικόνες
+### Inference
 
 ```bash
 python predict.py path/to/image.jpg
@@ -148,66 +142,40 @@ python find_best_model.py
 
 ---
 
-## Αποτελέσματα Training
+## Αποτελέσματα
 
 | Run | Model | Epochs | mAP@50 | mAP@50-95 | Best Epoch |
-|-----|-------|--------|--------|-----------|-----------|
+|-----|-------|--------|--------|-----------|------------|
 | **train-run-9** ⭐ | YOLOv11m | 125 | **0.9344** | **0.7001** | 69 |
-| train-yolov9-run-1 | YOLOv9c | 80 | 0.9243 | 0.6939 | 43 |
-| train-run-8 | YOLOv11m | 1 (abort) | — | — | — |
-| train-run, train-run-2, train-run-3, train-run-6 | YOLOv11 | — | — | — | — |
-| train-glioma-strict-2/3/4 | YOLOv11 | — | — | — | — |
+| train-yolov9-run-1 | YOLOv9c | 80* | 0.9243 | 0.6939 | 43 |
 
-> Τα runs χωρίς metrics δεν έχουν `results.csv` — έχουν weights αλλά δεν αξιολογήθηκαν μέσω `find_best_model()`.
+*Σταμάτησε στο 2-ωρο time limit (150 epochs στόχος)
 
-Αναλυτική ανάλυση όλων των experiments: [docs/experiments.md](docs/experiments.md)
+Αναλυτική σύγκριση και πλήρης ιστορία runs: [docs/experiments.md](docs/experiments.md)
 
 ---
 
 ## Tests
 
 ```bash
-# Όλα τα tests
 pytest
-
-# Με coverage report
 pytest --cov=src/brain_tumor --cov-report=term-missing
-
-# Συγκεκριμένο αρχείο
 pytest tests/test_data.py -v
 ```
 
 | Test file | Τι ελέγχει |
-|-----------|-----------|
-| `test_config.py` | TrainConfig defaults, validation errors |
-| `test_utils.py` | find_best_model — edge cases, επιλογή best run |
-| `test_data.py` | Dataset ακεραιότητα — εικόνες, labels, format |
+|-----------|------------|
+| `test_config.py` | TrainConfig — defaults, validation |
+| `test_utils.py`  | find_best_model — edge cases, επιλογή καλύτερου run |
+| `test_data.py`   | Dataset — ύπαρξη αρχείων, format labels, polygon validity |
 
 ---
 
-## Documentation
+## Τεκμηρίωση
 
 | Αρχείο | Περιεχόμενο |
 |--------|------------|
-| [docs/architecture.md](docs/architecture.md) | Κώδικας, modules, data flow, αρχιτεκτονική |
-| [docs/dataset.md](docs/dataset.md) | Dataset, annotation format, splits, κλάσεις |
-| [docs/experiments.md](docs/experiments.md) | Ιστορικό runs, hyperparameters, αποτελέσματα |
-
----
-
-## Git Workflow
-
-```
-master   ← Production-ready κώδικας
-```
-
-### Καθημερινή διαδικασία
-
-```bash
-# 1. Κάνεις αλλαγές και commit
-git add <files>
-git commit -m "feat: my change"
-
-# 2. Ανεβάζεις στο GitHub
-git push origin master
-```
+| [docs/architecture.md](docs/architecture.md) | Modules, data flow, hyperparameter αποφάσεις |
+| [docs/dataset.md](docs/dataset.md) | Dataset, annotation format, splits |
+| [docs/experiments.md](docs/experiments.md) | Πλήρες ιστορικό runs & metrics ανά epoch |
+| [docs/yolo_pipeline.md](docs/yolo_pipeline.md) | YOLO αρχιτεκτονική, training & inference pipeline |

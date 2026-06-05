@@ -7,7 +7,7 @@
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Entry Points (root)                          │
-│   train.py  │  train_yolov9.py  │  evaluate.py  │  predict.py  │
+│  train.py  │  train_yolov9.py  │  evaluate.py  │  predict.py  │  test_latest.py  │
 └──────────────────────┬──────────────────────────────────────────┘
                        │ import
 ┌──────────────────────▼──────────────────────────────────────────┐
