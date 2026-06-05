@@ -1,4 +1,4 @@
-"""YOLOv9 training from scratch — 150 epochs, max 2 hours."""
+"""Εκπαίδευση YOLOv9 — 150 epochs, μέγιστο 2 ώρες."""
 
 import logging
 import multiprocessing as mp
@@ -14,12 +14,12 @@ DATA_YAML    = Path("BrainTumor/BrainTumorYolov9/data.yaml")
 MODEL        = "yolov9c.pt"
 RUN_NAME     = "train-yolov9-run-1"
 EPOCHS       = 150
-TIME_LIMIT   = 2.0            # hours — ultralytics stops cleanly when reached
+TIME_LIMIT   = 2.0            # ώρες — το ultralytics σταματά καθαρά όταν φτάσει το όριο
 IMGSZ        = 512
 BATCH        = 16
 WORKERS      = 2
 DEVICE       = 0
-PATIENCE     = 9999           # disable early stopping
+PATIENCE     = 9999           # απενεργοποίηση early stopping
 LR0          = 0.0001
 OPTIMIZER    = "AdamW"
 BOX          = 10.0
@@ -73,7 +73,7 @@ def main() -> None:
     logger.info("mAP50     : %.4f", m["metrics/mAP50(B)"])
     logger.info("mAP50-95  : %.4f", m["metrics/mAP50-95(B)"])
 
-    # Copy confusion matrices centrally
+    # Αντιγραφή confusion matrices κεντρικά
     plots_dir = Path("results/plots")
     plots_dir.mkdir(parents=True, exist_ok=True)
     eval_dir = Path("runs/detect") / f"{RUN_NAME}_test"

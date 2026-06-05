@@ -1,6 +1,6 @@
-"""Run validation only on the most recent training run's weights.
+"""Αξιολόγηση στο test set με τα weights του πιο πρόσφατου run.
 
-Usage: python test_latest.py
+Χρήση: python test_latest.py
 """
 import logging
 from pathlib import Path

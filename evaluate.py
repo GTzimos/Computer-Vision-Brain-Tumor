@@ -1,4 +1,4 @@
-"""Standalone evaluation of the best trained model on the test set."""
+"""Αξιολόγηση του καλύτερου μοντέλου στο test set."""
 
 import argparse
 import logging
@@ -66,7 +66,7 @@ def evaluate(
     logger.info("mAP50     : %.4f", m["metrics/mAP50(B)"])
     logger.info("mAP50-95  : %.4f", m["metrics/mAP50-95(B)"])
 
-    # Copy all plots to results/plots/<run_name>/ subfolder
+    # Αντιγραφή όλων των plots στο results/plots/<run_name>/
     run_plots_dir = PLOTS_DIR / run_name
     run_plots_dir.mkdir(parents=True, exist_ok=True)
     eval_dir = Path("runs/detect") / eval_run_name

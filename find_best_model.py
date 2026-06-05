@@ -1,4 +1,4 @@
-"""CLI wrapper — delegates to src.brain_tumor.utils.find_best_model."""
+"""CLI wrapper — καλεί τη src.brain_tumor.utils.find_best_model."""
 
 from src.brain_tumor.utils import find_best_model
 

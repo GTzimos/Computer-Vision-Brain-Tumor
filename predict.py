@@ -1,4 +1,4 @@
-"""Run inference on one or more images with the best trained model."""
+"""Inference σε μία ή περισσότερες εικόνες με το καλύτερο μοντέλο."""
 
 import argparse
 from pathlib import Path

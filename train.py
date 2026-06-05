@@ -29,7 +29,7 @@ METRIC_KEYS = [
 
 
 def save_metrics_csv(run_name: str, m: dict) -> None:
-    """Append test metrics for this run to the history CSV."""
+    """Προσθέτει τα test metrics αυτού του run στο ιστορικό CSV."""
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     write_header = not METRICS_CSV.exists()
 
@@ -50,7 +50,7 @@ def save_metrics_csv(run_name: str, m: dict) -> None:
 
 
 def plot_test_metrics(run_name: str, m: dict) -> None:
-    """Two plots: bar chart of this run's metrics + history line chart."""
+    """Δύο γραφήματα: bar chart τρέχοντος run + γραμμικό γράφημα ιστορικού."""
     PLOTS_DIR.mkdir(parents=True, exist_ok=True)
 
     metric_labels  = ["Precision", "Recall", "mAP@50", "mAP@50-95"]
@@ -89,7 +89,7 @@ def plot_test_metrics(run_name: str, m: dict) -> None:
 
     df = pd.read_csv(METRICS_CSV)
     if len(df) < 2:
-        return  # need at least 2 runs for a line chart
+        return  # χρειάζονται τουλάχιστον 2 runs για γραμμικό γράφημα
 
     fig, ax = plt.subplots(figsize=(10, 5))
     fig.suptitle("Test Metrics History (all runs)", fontsize=13, fontweight="bold")
@@ -219,7 +219,7 @@ def train(cfg: TrainConfig | None = None) -> None:
     save_metrics_csv(cfg.run_name, m)
     plot_test_metrics(cfg.run_name, m)
 
-    # Copy confusion matrices to results/plots/ for central access
+    # Αντιγραφή confusion matrices στο results/plots/
     PLOTS_DIR.mkdir(parents=True, exist_ok=True)
     eval_dir = Path("runs/detect") / f"{cfg.run_name}_test"
     for cm_file, suffix in [

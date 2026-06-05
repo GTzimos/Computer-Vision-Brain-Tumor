@@ -1,4 +1,4 @@
-"""Sanity checks on the dataset: files exist, labels are valid YOLO format."""
+"""Βασικοί έλεγχοι dataset: ύπαρξη αρχείων, έγκυρη μορφή YOLO labels."""
 
 import pytest
 from pathlib import Path
@@ -56,17 +56,17 @@ def test_labels_match_images(split):
 
 @pytest.mark.parametrize("split", ["train", "valid"])
 def test_label_format(split):
-    """Labels are YOLO segmentation format: class_id x1 y1 x2 y2 ... (>= 7 values, odd count of coords)."""
+    """Labels σε YOLO segmentation format: class_id x1 y1 x2 y2 ... (>= 7 τιμές, ζυγός αριθμός συντεταγμένων)."""
     labels_dir = DATASET_ROOT / split / "labels"
     if not labels_dir.exists():
         pytest.skip(f"Labels dir not found: {labels_dir}")
 
-    label_files = list(labels_dir.glob("*.txt"))[:50]  # check first 50 for speed
+    label_files = list(labels_dir.glob("*.txt"))[:50]  # ελέγχει τα πρώτα 50 για ταχύτητα
     for label_file in label_files:
         lines = label_file.read_text().strip().splitlines()
         for line in lines:
             parts = line.split()
-            # segmentation: class_id + at least 3 x,y pairs = min 7 tokens
+            # segmentation: class_id + τουλάχιστον 3 ζεύγη x,y = min 7 tokens
             assert len(parts) >= 7, f"Too few values in {label_file}: {line!r}"
             assert (len(parts) - 1) % 2 == 0, f"Odd number of coordinates in {label_file}: {line!r}"
             cls_id = int(parts[0])

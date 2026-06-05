@@ -12,7 +12,7 @@ REQUIRED_METRICS = {
 
 
 def find_best_model(runs_dir: Path = Path("runs/detect")) -> dict | None:
-    """Return info dict for the training run with the highest mAP50, or None."""
+    """Επιστρέφει dict πληροφοριών για το run με το υψηλότερο mAP50, ή None."""
     best: dict | None = None
 
     if not runs_dir.exists():
@@ -50,7 +50,7 @@ def find_best_model(runs_dir: Path = Path("runs/detect")) -> dict | None:
 
 
 def find_latest_model(runs_dir: Path = Path("runs/detect")) -> dict | None:
-    """Return info dict for the most recently modified training run with weights, or None."""
+    """Επιστρέφει dict πληροφοριών για το πιο πρόσφατο run με weights, ή None."""
     if not runs_dir.exists():
         return None
 
@@ -65,7 +65,7 @@ def find_latest_model(runs_dir: Path = Path("runs/detect")) -> dict | None:
         if not weights_dir.exists():
             continue
 
-        # prefer last.pt, then best.pt, then any .pt
+        # προτιμά last.pt, μετά best.pt, μετά οποιοδήποτε .pt
         last = weights_dir / "last.pt"
         best = weights_dir / "best.pt"
         chosen = None

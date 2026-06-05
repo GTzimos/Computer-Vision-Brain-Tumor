@@ -56,7 +56,7 @@ def test_skips_run_without_weights(tmp_path):
         "epoch,metrics/precision(B),metrics/recall(B),metrics/mAP50(B),metrics/mAP50-95(B)\n"
         "1,0.80,0.75,0.80,0.55\n"
     )
-    # no weights/best.pt created
+    # δεν δημιουργήθηκε weights/best.pt
     result = find_best_model(runs_dir=runs)
     assert result is None
 
