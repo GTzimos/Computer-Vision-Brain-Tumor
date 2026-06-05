@@ -1,5 +1,3 @@
-"""Main training entry point for brain tumor detection."""
-
 import csv
 import logging
 import multiprocessing as mp
@@ -7,6 +5,7 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
+import torch
 import matplotlib.pyplot as plt
 import pandas as pd
 from ultralytics import YOLO
@@ -63,7 +62,6 @@ def plot_test_metrics(run_name: str, m: dict) -> None:
     ]
     bar_colors = ["#457b9d", "#f4a261", "#e63946", "#2a9d8f"]
 
-    # ── Plot 1: current run bar chart ──────────────────────────────────────
     fig, ax = plt.subplots(figsize=(8, 5))
     fig.suptitle(f"Test Set Metrics — {run_name}", fontsize=13, fontweight="bold")
 
@@ -86,7 +84,6 @@ def plot_test_metrics(run_name: str, m: dict) -> None:
     plt.close(fig)
     logger.info("Bar chart saved → %s", out)
 
-    # ── Plot 2: history across all runs ────────────────────────────────────
     if not METRICS_CSV.exists():
         return
 
@@ -120,24 +117,39 @@ def plot_test_metrics(run_name: str, m: dict) -> None:
     logger.info("History chart saved → %s", out_hist)
 
 
+def make_glioma_callback(class_idx: int, pos_weight: float):
+    def _on_train_start(trainer) -> None:
+        try:
+            nc: int = trainer.model.nc
+            pw = torch.ones(nc, device=trainer.device)
+            pw[class_idx] = pos_weight
+            trainer.criterion.bce_cls = torch.nn.BCEWithLogitsLoss(
+                pos_weight=pw, reduction="none"
+            )
+            logger.info(
+                "[glioma-focus] BCE pos_weight → class %d (glioma) = %.1f  "
+                "(all others = 1.0)",
+                class_idx,
+                pos_weight,
+            )
+        except Exception as exc:
+            logger.warning("[glioma-focus] Could not inject class weight: %s", exc)
+
+    return _on_train_start
+
+
 def train(cfg: TrainConfig | None = None) -> None:
     if cfg is None:
         cfg = TrainConfig()
 
     cfg.validate()
 
-    # If requested, apply fast-mode overrides to speed up training (lower quality)
     if cfg.fast_mode:
         logger.info("Fast mode enabled: applying speed-oriented overrides")
-        # reduce image size for faster preprocessing and forward/backward passes
         cfg.imgsz = min(cfg.imgsz, 512)
-        # increase batch to improve throughput (may require more GPU memory)
         cfg.batch = max(cfg.batch, 16)
-        # raise workers for faster data loading
         cfg.workers = max(cfg.workers, 8)
-        # reduce patience so training stops earlier on no improvement
         cfg.patience = min(cfg.patience, 10)
-        # reduce epochs to limit total runtime
         cfg.epochs = min(cfg.epochs, 300)
 
     if cfg.resume_from_best:
@@ -155,10 +167,22 @@ def train(cfg: TrainConfig | None = None) -> None:
 
     model = YOLO(model_path)
 
+    if cfg.glioma_pos_weight != 1.0:
+        model.add_callback(
+            "on_train_start",
+            make_glioma_callback(cfg.glioma_class_idx, cfg.glioma_pos_weight),
+        )
+        logger.info(
+            "Glioma-focus enabled: class %d pos_weight=%.1f",
+            cfg.glioma_class_idx,
+            cfg.glioma_pos_weight,
+        )
+
     logger.info("Starting training...")
     model.train(
         data=str(cfg.data),
         epochs=cfg.epochs,
+        time=cfg.time,
         imgsz=cfg.imgsz,
         batch=cfg.batch,
         optimizer=cfg.optimizer,

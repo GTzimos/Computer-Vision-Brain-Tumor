@@ -11,7 +11,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 DATA_YAML    = Path("BrainTumor/BrainTumorYolov9/data.yaml")
-MODEL        = "yolov9c.pt"   # downloads pretrained weights; trains from scratch via pretrain=True (transfer)
+MODEL        = "yolov9c.pt"
 RUN_NAME     = "train-yolov9-run-1"
 EPOCHS       = 150
 TIME_LIMIT   = 2.0            # hours — ultralytics stops cleanly when reached
